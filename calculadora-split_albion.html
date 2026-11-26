@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora Split Oiham</title>
+<style>
+  :root {
+    --bg: #0b1418;
+    --card: #12222a;
+    --card2: #1a3039;
+    --text: #e6f4f1;
+    --muted: #8fb0b3;
+    --gold: #4fd1a5;
+    --accent: #2fb585;
+    --ok: #38bdf8;
+    --border: #24444e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 {
+    font-size: 1.5rem; margin: 0 0 4px; color: var(--gold);
+    background: linear-gradient(90deg, #4fd1a5, #38bdf8);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: .9rem; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px; margin-bottom: 16px;
+  }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+  input, select {
+    width: 100%; padding: 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--card2);
+    color: var(--text); font-size: 1rem;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  button {
+    cursor: pointer; border: 0; border-radius: 8px; padding: 10px 14px;
+    font-size: .95rem; font-weight: 600; background: var(--accent); color: #04201a;
+  }
+  button.sec { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+  button.del { background: transparent; color: #e07070; border: 1px solid var(--border); padding: 10px; }
+  button:hover { filter: brightness(1.1); }
+  .player {
+    display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 8px;
+    align-items: end; margin-bottom: 12px; padding-bottom: 12px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .player:last-child { border-bottom: 0; }
+  .presets { display: flex; gap: 6px; margin-top: 6px; }
+  .presets button { padding: 4px 8px; font-size: .75rem; }
+  .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: .8rem; }
+  td.num, th.num { text-align: right; }
+  .total { font-weight: 700; color: var(--gold); }
+  .bar { height: 6px; background: var(--card2); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .bar > span { display: block; height: 100%; background: linear-gradient(90deg, #2fb585, #38bdf8); }
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .box { background: var(--card2); border-radius: 8px; padding: 10px; }
+  .box small { color: var(--muted); display: block; font-size: .75rem; }
+  .box strong { font-size: 1.1rem; }
+  .hint { color: var(--muted); font-size: .8rem; margin-top: 8px; line-height: 1.4; }
+  .err { color: #e07070; font-size: .85rem; margin-top: 8px; }
+  @media (max-width: 480px) {
+    .player { grid-template-columns: 1fr 1fr; }
+    .player .del { grid-column: span 2; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⚔️ Calculadora Split Oiham</h1>
+  <p class="sub">Divida o loot de acordo com o tempo que cada jogador ficou no conteúdo.</p>
+
+  <div class="card">
+    <h2>1. Conteúdo</h2>
+    <div class="grid">
+      <div>
+        <label for="loot">Valor total do loot (silver)</label>
+        <input id="loot" type="number" min="0" inputmode="decimal" placeholder="Ex: 5000000">
+      </div>
+      <div>
+        <label for="taxa">Taxa da guilda (%)</label>
+        <input id="taxa" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="0">
+      </div>
+      <div>
+        <label for="custos">Custos fixos (reparo, etc.)</label>
+        <input id="custos" type="number" min="0" inputmode="decimal" value="0">
+      </div>
+      <div>
+        <label for="duracao">Duração total (minutos)</label>
+        <input id="duracao" type="number" min="1" inputmode="decimal" placeholder="Ex: 60">
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <label for="modo">Como você informa o tempo de cada jogador?</label>
+      <select id="modo">
+        <option value="pct">Em porcentagem (%) do conteúdo</option>
+        <option value="min">Em minutos</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Jogadores</h2>
+    <div id="players"></div>
+    <div class="row-actions">
+      <button id="add">+ Adicionar jogador</button>
+      <button id="reset" class="sec">Limpar tudo</button>
+    </div>
+    <p class="hint" id="modoHint"></p>
+  </div>
+
+  <div class="card">
+    <h2>3. Resultado</h2>
+    <div id="erro" class="err"></div>
+    <div id="resultado"></div>
+    <div class="row-actions">
+      <button id="copiar" class="sec">Copiar resultado</button>
+    </div>
+    <p class="hint">
+      Como funciona: cada jogador recebe uma parte proporcional ao tempo que ficou.
+      Quem ficou 100% recebe 5× mais que quem ficou 20%. O valor líquido
+      (loot − taxa − custos) é dividido entre todos conforme o peso de cada um.
+    </p>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const CHAVE = "albion-calc-v1";
+  let jogadores = [];
+
+  const fmt = (n) => Math.floor(n).toLocaleString("pt-BR");
+  const num = (v) => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+
+  function salvar() {
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify({
+        jogadores,
+        loot: $("loot").value, taxa: $("taxa").value, custos: $("custos").value,
+        duracao: $("duracao").value, modo: $("modo").value
+      }));
+    } catch (e) {}
+  }
+
+  function carregar() {
+    try {
+      const d = JSON.parse(localStorage.getItem(CHAVE) || "null");
+      if (d) {
+        jogadores = d.jogadores || [];
+        $("loot").value = d.loot || "";
+        $("taxa").value = d.taxa || "0";
+        $("custos").value = d.custos || "0";
+        $("duracao").value = d.duracao || "";
+        $("modo").value = d.modo || "pct";
+      }
+    } catch (e) {}
+    if (jogadores.length === 0) {
+      jogadores = [
+        { nome: "Jogador 1", tempo: "100" },
+        { nome: "Jogador 2", tempo: "50" },
+        { nome: "Jogador 3", tempo: "20" }
+      ];
+    }
+  }
+
+  function renderJogadores() {
+    const modo = $("modo").value;
+    const box = $("players");
+    box.innerHTML = "";
+    jogadores.forEach((j, i) => {
+      const div = document.createElement("div");
+      div.className = "player";
+      div.innerHTML = `
+        <div>
+          <label>Nome</label>
+          <input type="text" value="${j.nome.replace(/"/g, "&quot;")}" data-i="${i}" data-campo="nome">
+        </div>
+        <div>
+          <label>${modo === "pct" ? "Tempo (%)" : "Tempo (min)"}</label>
+          <input type="number" min="0" inputmode="decimal" value="${j.tempo}" data-i="${i}" data-campo="tempo">
+          ${modo === "pct" ? `<div class="presets">
+            <button class="sec" data-preset="20" data-i="${i}">20%</button>
+            <button class="sec" data-preset="50" data-i="${i}">50%</button>
+            <button class="sec" data-preset="100" data-i="${i}">100%</button>
+          </div>` : ""}
+        </div>
+        <button class="del" data-del="${i}" title="Remover">🗑</button>`;
+      box.appendChild(div);
+    });
+    $("modoHint").textContent = modo === "pct"
+      ? "Dica: use os botões 20%, 50% e 100% para preencher rápido."
+      : "O tempo em minutos é comparado com a duração total do conteúdo (limitado a 100%).";
+  }
+
+  function calcular() {
+    const modo = $("modo").value;
+    const loot = num($("loot").value);
+    const taxa = Math.min(Math.max(num($("taxa").value), 0), 100);
+    const custos = num($("custos").value);
+    const duracao = num($("duracao").value);
+    $("erro").textContent = "";
+
+    if (modo === "min" && duracao <= 0) {
+      $("erro").textContent = "Informe a duração total do conteúdo para usar minutos.";
+      $("resultado").innerHTML = "";
+      return null;
+    }
+
+    const valorTaxa = loot * taxa / 100;
+    const liquido = Math.max(loot - valorTaxa - custos, 0);
+
+    // peso = fração do conteúdo (0 a 1)
+    const itens = jogadores.map((j) => {
+      let peso = modo === "pct" ? num(j.tempo) / 100 : num(j.tempo) / duracao;
+      peso = Math.min(Math.max(peso, 0), 1);
+      return { nome: j.nome || "(sem nome)", peso };
+    });
+    const somaPesos = itens.reduce((s, x) => s + x.peso, 0);
+
+    if (somaPesos === 0) {
+      $("resultado").innerHTML = "<p class='hint'>Adicione jogadores com tempo maior que zero.</p>";
+      return null;
+    }
+
+    itens.forEach((x) => {
+      x.fracao = x.peso / somaPesos;
+      x.valor = liquido * x.fracao;
+    });
+
+    let html = `
+      <div class="summary">
+        <div class="box"><small>Loot bruto</small><strong>${fmt(loot)}</strong></div>
+        <div class="box"><small>Taxa (${taxa}%)</small><strong>− ${fmt(valorTaxa)}</strong></div>
+        <div class="box"><small>Custos</small><strong>− ${fmt(custos)}</strong></div>
+        <div class="box"><small>Líquido a dividir</small><strong class="total">${fmt(liquido)}</strong></div>
+      </div>
+      <table>
+        <thead><tr><th>Jogador</th><th class="num">Tempo</th><th class="num">Parte</th><th class="num">Recebe</th></tr></thead>
+        <tbody>`;
+    itens.forEach((x) => {
+      html += `<tr>
+        <td>${x.nome.replace(/</g, "&lt;")}
+          <div class="bar"><span style="width:${(x.fracao * 100).toFixed(1)}%"></span></div></td>
+        <td class="num">${(x.peso * 100).toFixed(0)}%</td>
+        <td class="num">${(x.fracao * 100).toFixed(1)}%</td>
+        <td class="num total">${fmt(x.valor)}</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    $("resultado").innerHTML = html;
+    return { itens, liquido };
+  }
+
+  function atualizar() { calcular(); salvar(); }
+
+  // Eventos
+  $("players").addEventListener("input", (e) => {
+    const i = e.target.dataset.i, campo = e.target.dataset.campo;
+    if (i !== undefined && campo) { jogadores[i][campo] = e.target.value; atualizar(); }
+  });
+  $("players").addEventListener("click", (e) => {
+    const t = e.target;
+    if (t.dataset.preset) {
+      jogadores[t.dataset.i].tempo = t.dataset.preset;
+      renderJogadores(); atualizar();
+    } else if (t.dataset.del !== undefined) {
+      jogadores.splice(t.dataset.del, 1);
+      renderJogadores(); atualizar();
+    }
+  });
+  $("add").addEventListener("click", () => {
+    jogadores.push({ nome: "Jogador " + (jogadores.length + 1), tempo: "100" });
+    renderJogadores(); atualizar();
+  });
+  $("reset").addEventListener("click", () => {
+    if (!confirm("Limpar tudo?")) return;
+    jogadores = [];
+    ["loot", "duracao"].forEach((id) => ($(id).value = ""));
+    $("taxa").value = "0"; $("custos").value = "0";
+    try { localStorage.removeItem(CHAVE); } catch (e) {}
+    carregar(); renderJogadores(); atualizar();
+  });
+  ["loot", "taxa", "custos", "duracao"].forEach((id) => $(id).addEventListener("input", atualizar));
+  $("modo").addEventListener("change", () => { renderJogadores(); atualizar(); });
+
+  $("copiar").addEventListener("click", async () => {
+    const r = calcular();
+    if (!r) return;
+    const linhas = r.itens.map((x) => `${x.nome}: ${fmt(x.valor)} silver (${(x.peso * 100).toFixed(0)}% do tempo)`);
+    const texto = `Divisão de loot (líquido: ${fmt(r.liquido)})\n` + linhas.join("\n");
+    try {
+      await navigator.clipboard.writeText(texto);
+      $("copiar").textContent = "Copiado!";
+    } catch (e) {
+      $("copiar").textContent = "Não foi possível copiar";
+    }
+    setTimeout(() => ($("copiar").textContent = "Copiar resultado"), 1500);
+  });
+
+  carregar();
+  renderJogadores();
+  calcular();
+</script>
+</body>
+</html>
